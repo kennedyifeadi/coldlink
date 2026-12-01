@@ -134,6 +134,7 @@ export const dugbeBooking = (changes: Partial<FarmerBooking> = {}): FarmerBookin
   cancellation: { allowed: false },
   rating: null,
   deliveries: [],
+  listing: null,
   ...changes,
 });
 

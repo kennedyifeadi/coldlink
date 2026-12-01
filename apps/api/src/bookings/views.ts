@@ -5,6 +5,8 @@ import {
   depositRefundEndsAt,
   farmerCancellationRefundKobo,
   isFarmerCancellable,
+  listingStatusSchema,
+  type BookingListing,
   type FarmerBooking,
   type FarmerBookingSummary,
   type FarmerCancellationPreview,
@@ -15,6 +17,7 @@ import {
   type ProviderBookingRequest,
 } from '@coldlink/shared';
 import { toBookingDelivery } from '../deliveries/views.js';
+import type { BookingListingRow } from '../listings/store.js';
 import type { ProviderBookingDetailRows, ProviderBookingRow } from './providerStore.js';
 import type { BookingRatingRow } from './ratings.js';
 import type { BookingStatusChangeRow, FarmerBookingDetail, FarmerBookingRow } from './store.js';
@@ -91,8 +94,18 @@ function toBookingRating(row: BookingRatingRow): BookingRating {
   return { stars: row.stars, comment: row.comment, created_at: row.created_at.toISOString() };
 }
 
+function toBookingListing(row: BookingListingRow): BookingListing {
+  return {
+    unit_price_kobo: row.unit_price_kobo,
+    quantity: row.quantity,
+    unit: row.unit,
+    status: listingStatusSchema.parse(row.status),
+    available_from: row.available_from,
+  };
+}
+
 export function toFarmerBooking(
-  { booking: row, history, rating, deliveries, deliveryRefundKobo }: FarmerBookingDetail,
+  { booking: row, history, rating, deliveries, deliveryRefundKobo, listing }: FarmerBookingDetail,
   terms: CancellationTerms,
 ): FarmerBooking {
   const summary = toFarmerBookingSummary(row);
@@ -119,6 +132,7 @@ export function toFarmerBooking(
     cancellation: farmerCancellationPreview(row, deliveryRefundKobo, terms),
     rating: rating === undefined ? null : toBookingRating(rating),
     deliveries: deliveries.map(toBookingDelivery),
+    listing: listing === undefined ? null : toBookingListing(listing),
   };
 }
 

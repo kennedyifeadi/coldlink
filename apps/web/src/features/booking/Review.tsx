@@ -23,16 +23,17 @@ import {
   emptyDeliveryForm,
   readDeliveryForm,
   type DeliveryFormErrors,
-  type DeliveryFormValues,
 } from './deliveryFields';
 import PickupSection from './PickupSection';
 import {
-  hasPickupFlag,
-  pickupDraftKey,
-  usePickupDraft,
-  withPickupFlag,
-  type PickupDraft,
-} from './pickupDraft';
+  bookingDraftKey,
+  readDraftFlags,
+  useBookingDraft,
+  withDraftFlags,
+  type BookingDraft,
+} from './bookingDraft';
+import { emptyPresaleForm, readPresaleForm, type PresaleFormErrors } from './presaleFields';
+import PresaleSection from './PresaleSection';
 import { useBooking, useChangeAmountPath } from './useBooking';
 
 const ReviewSkeleton = () => {
@@ -52,10 +53,8 @@ const ReviewSkeleton = () => {
   );
 };
 
-const withoutFields = (errors: DeliveryFormErrors, changed: Partial<DeliveryFormValues>) =>
-  Object.fromEntries(
-    Object.entries(errors).filter(([field]) => !(field in changed)),
-  ) as DeliveryFormErrors;
+const withoutFields = <Errors extends object>(errors: Errors, changed: object) =>
+  Object.fromEntries(Object.entries(errors).filter(([field]) => !(field in changed))) as Errors;
 
 const Review = () => {
   const navigate = useNavigate();
@@ -66,22 +65,32 @@ const Review = () => {
   const crops = useQuery(cropsQuery);
   const crop = crops.data?.data.find(({ id }) => id === route?.intent.crop_id);
 
-  // The pickup lives in the draft as it is typed, so it survives signing in before payment.
-  const pickup = usePickupDraft(route);
-  const flagged = hasPickupFlag(query);
-  const wanted = pickup.draft?.wanted ?? flagged;
+  // The pickup and listing live in the draft as they are typed, so they survive signing in before
+  // payment.
+  const draft = useBookingDraft(route);
+  const { pickup, presale } = draft.draft ?? {};
+  const flags = readDraftFlags(query);
+  const wanted = pickup?.wanted ?? flags.pickup;
   const unit = route?.intent.capacity_unit ?? 'crates';
-  const values =
-    pickup.draft?.values ??
-    emptyDeliveryForm({ crop: crop?.name ?? '', quantity: route?.intent.quantity ?? 1 });
+  const quantity = route?.intent.quantity ?? 1;
+  const values = pickup?.values ?? emptyDeliveryForm({ crop: crop?.name ?? '', quantity });
   const [errors, setErrors] = useState<DeliveryFormErrors>({});
+  const presaleWanted = presale?.wanted ?? flags.presale;
+  const presaleValues = presale?.values ?? emptyPresaleForm({ unit, quantity });
+  const [presaleErrors, setPresaleErrors] = useState<PresaleFormErrors>({});
 
   const booking = useBooking(wanted ? deliveryLoadOf(values, unit) : undefined);
   const changeAmountPath = useChangeAmountPath();
   const navTitle = t('booking.review.navTitle');
 
-  const saveDraft = (changes: Partial<Omit<PickupDraft, 'key'>>) => {
-    if (route) pickup.save({ key: pickupDraftKey(route), wanted, values, ...changes });
+  const saveDraft = (changes: Omit<BookingDraft, 'key'>) => {
+    if (!route) return;
+    draft.save({
+      key: bookingDraftKey(route),
+      pickup: { wanted, values },
+      presale: { wanted: presaleWanted, values: presaleValues },
+      ...changes,
+    });
   };
 
   if (booking.status === 'invalidLink') return <BrokenBookingLink />;
@@ -113,19 +122,27 @@ const Review = () => {
   const goToPayment = () => {
     if (booking.status !== 'ready' || !route) return;
     const paymentPath = bookingStepPath('payment', route.providerId, route.intent);
-    if (!wanted) {
-      pickup.clear();
+    if (!wanted && !presaleWanted) {
+      draft.clear();
       void navigate(paymentPath);
       return;
     }
-    const result = readDeliveryForm(values, unit, quote?.delivery ?? undefined, t);
-    if ('errors' in result) {
-      setErrors(result.errors);
-      return;
-    }
+    const pickupRead = wanted
+      ? readDeliveryForm(values, unit, quote?.delivery ?? undefined, t)
+      : undefined;
+    const presaleRead = presaleWanted ? readPresaleForm(presaleValues, t) : undefined;
+    if (pickupRead && 'errors' in pickupRead) setErrors(pickupRead.errors);
+    if (presaleRead && 'errors' in presaleRead) setPresaleErrors(presaleRead.errors);
+    if (pickupRead && 'errors' in pickupRead) return;
+    if (presaleRead && 'errors' in presaleRead) return;
     if (pricePending) return;
-    saveDraft({ details: result.details });
-    void navigate(withPickupFlag(paymentPath));
+    saveDraft({
+      ...(pickupRead && { pickup: { wanted, values, details: pickupRead.details } }),
+      ...(presaleRead && {
+        presale: { wanted: presaleWanted, values: presaleValues, details: presaleRead.details },
+      }),
+    });
+    void navigate(withDraftFlags(paymentPath, { pickup: wanted, presale: presaleWanted }));
   };
 
   return (
@@ -158,17 +175,33 @@ const Review = () => {
                   unit={unit}
                   wanted={wanted}
                   onChoose={(choice) => {
-                    saveDraft({ wanted: choice });
+                    saveDraft({ pickup: { wanted: choice, values } });
                     setErrors({});
                   }}
                   values={values}
                   onChange={(changes) => {
-                    saveDraft({ values: { ...values, ...changes } });
+                    saveDraft({ pickup: { wanted, values: { ...values, ...changes } } });
                     setErrors((current) => withoutFields(current, changes));
                   }}
                   errors={errors}
                   quote={refreshing ? undefined : booking.quote.delivery}
-                  detailsLost={flagged && pickup.draft === undefined}
+                  detailsLost={flags.pickup && pickup === undefined}
+                />
+                <PresaleSection
+                  wanted={presaleWanted}
+                  onChoose={(choice) => {
+                    saveDraft({ presale: { wanted: choice, values: presaleValues } });
+                    setPresaleErrors({});
+                  }}
+                  values={presaleValues}
+                  onChange={(changes) => {
+                    saveDraft({
+                      presale: { wanted: presaleWanted, values: { ...presaleValues, ...changes } },
+                    });
+                    setPresaleErrors((current) => withoutFields(current, changes));
+                  }}
+                  errors={presaleErrors}
+                  detailsLost={flags.presale && presale === undefined}
                 />
                 <PriceBreakdown
                   terms={booking.quote}

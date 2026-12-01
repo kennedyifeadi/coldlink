@@ -42,6 +42,16 @@ describe('createBookingBodySchema', () => {
   it('rejects unknown fields, such as a price', () => {
     expect(issuePaths({ ...valid, unit_price_kobo: 1 })).toEqual(['']);
   });
+
+  it('takes an optional presale listing', () => {
+    const presale = { unit_price_kobo: 500_000, quantity: 20, unit: 'crate' };
+    expect(createBookingBodySchema.parse({ ...valid, presale })).toEqual({ ...valid, presale });
+  });
+
+  it('checks the presale listing strictly', () => {
+    const presale = { unit_price_kobo: 500_000, quantity: 20, unit: 'crate', title: 'Mine' };
+    expect(issuePaths({ ...valid, presale })).toEqual(['presale']);
+  });
 });
 
 describe('cancelBookingBodySchema', () => {

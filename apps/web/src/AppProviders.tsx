@@ -5,7 +5,7 @@ import SessionProvider from './session/SessionProvider';
 import { createSessionStore } from './session/sessionStore';
 import SignInFlowProvider from './features/auth/SignInFlowProvider';
 import SearchFlowProvider from './features/search/SearchFlowProvider';
-import PickupDraftProvider from './features/booking/PickupDraftProvider';
+import BookingDraftProvider from './features/booking/BookingDraftProvider';
 import ProviderOnboardingFlowProvider from './features/provider/ProviderOnboardingFlowProvider';
 
 // One quiet retry for a dropped connection. Any other failure shows at once, with Try again, so a
@@ -24,9 +24,9 @@ const AppProviders = ({ children }: { children: ReactNode }) => {
       <SessionProvider store={sessionStore}>
         <SignInFlowProvider>
           <SearchFlowProvider>
-            <PickupDraftProvider>
+            <BookingDraftProvider>
               <ProviderOnboardingFlowProvider>{children}</ProviderOnboardingFlowProvider>
-            </PickupDraftProvider>
+            </BookingDraftProvider>
           </SearchFlowProvider>
         </SignInFlowProvider>
       </SessionProvider>
