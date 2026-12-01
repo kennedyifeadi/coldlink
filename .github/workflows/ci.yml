@@ -153,10 +153,14 @@ jobs:
       - name: Integration tests
         run: pnpm --filter @coldlink/api test:integration
 
-      # Seeds 500 providers into this job's throwaway database, times POST /search and fails if p95
-      # is 500 ms or more (PRD 7.3). The rows are deleted afterwards.
+      # Each seeds 500 providers into this job's throwaway database, times its endpoint one request
+      # at a time and from 10 and 25 clients at once, and fails if p95 or the error rate misses
+      # PRD 11 at any level, or if any row is left behind (docs/performance.md).
       - name: Search benchmark
         run: pnpm --filter @coldlink/api bench:search
+
+      - name: Booking benchmark
+        run: pnpm --filter @coldlink/api bench:booking
 
   # Job-level `if` cannot read secrets, so this job says whether Paystack's test keys are set. They
   # are repository secrets only the owner can add; until then E2E shows as skipped, never as passed.

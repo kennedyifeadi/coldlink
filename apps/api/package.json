@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "bench:search": "tsx src/test/searchBenchmark.ts",
+    "bench:booking": "tsx src/test/bookingBenchmark.ts",
     "db:types": "tsx src/test/generateDbTypes.ts && prettier --write src/db/schema.ts"
   },
   "devDependencies": {
