@@ -8,6 +8,7 @@ import {
   type CreateBookingBody,
   type DeliveryDetailsBody,
   type DeliveryQuote,
+  type PresaleDetailsBody,
 } from '@coldlink/shared';
 import * as z from 'zod';
 import { bookingKey, bookingQuery, createBooking, initializePayment } from '../../api/bookings';
@@ -38,11 +39,12 @@ import { BookingSummary, PayNowNotice, type BookingTerms } from './BookingSummar
 import { deliveryFieldOf } from './deliveryFields';
 import { confirmationPath, heldBookingPath, holdIsRunning, readHeldBookingId } from './paymentFlow';
 import {
-  hasPickupFlag,
+  readDraftFlags,
   useBookingDraft,
   useBookingDraftFlow,
-  withPickupFlag,
+  withDraftFlags,
 } from './bookingDraft';
+import { listingAmountText, listingPriceText, presaleFieldOf } from './presaleFields';
 import { readBookingProblem, useBooking } from './useBooking';
 import {
   isStepError,
@@ -139,12 +141,15 @@ const PriceChangedNotice = () => {
 
 const validationDetailsSchema = z.array(validationIssueSchema);
 
-/** Whether `POST /bookings` refused a pickup detail, which only review can change. */
-const isPickupProblem = (error: unknown) =>
+/** Whether `POST /bookings` refused a field of review's, which only review can change. */
+const isReviewProblem = (error: unknown, isField: (path: string) => boolean) =>
   isApiError(error, 'validation_failed') &&
-  (validationDetailsSchema.safeParse(error.details).data ?? []).some(
-    ({ path }) => path.startsWith('delivery.') && deliveryFieldOf(path) !== undefined,
-  );
+  (validationDetailsSchema.safeParse(error.details).data ?? []).some(({ path }) => isField(path));
+
+const isPickupField = (path: string) =>
+  path.startsWith('delivery.') && deliveryFieldOf(path) !== undefined;
+
+const isPresaleField = (path: string) => presaleFieldOf(path) !== undefined;
 
 /** What the driver is told and what it costs, as the farmer gave it at review. */
 const PickupSummary = ({
@@ -171,6 +176,39 @@ const PickupSummary = ({
     </Card>
   );
 };
+
+/** The listing to be saved with the booking, as the farmer gave it at review. */
+const PresaleSummary = ({ details }: { details: PresaleDetailsBody }) => {
+  const { t } = useTranslation();
+
+  return (
+    <Card className="p-5">
+      <CardTitle>{t('booking.presale.summaryTitle')}</CardTitle>
+      <div className="flex flex-col gap-3">
+        <SummaryRow label={t('booking.presale.price')} value={listingPriceText(details, t)} />
+        <SummaryRow label={t('booking.presale.quantity')} value={listingAmountText(details, t)} />
+      </div>
+      <p className="text-copy-muted text-label mt-3">{t('booking.presale.comingSoon')}</p>
+    </Card>
+  );
+};
+
+interface ReviewProblemProps {
+  title: string;
+  body: string;
+  action: string;
+  onAction: () => void;
+}
+
+/** A detail given at review that `POST /bookings` refused, with the way back to change it. */
+const ReviewProblem = ({ title, body, action, onAction }: ReviewProblemProps) => (
+  <>
+    <Notice tone="error" role="alert" title={title}>
+      {body}
+    </Notice>
+    <PrimaryButton onClick={onAction}>{action}</PrimaryButton>
+  </>
+);
 
 /** Back to review of the same terms, which asks for the latest space and price. */
 const useStartAgain = (route: BookingRoute | undefined) => {
@@ -202,8 +240,10 @@ const HoldExpired = ({ route }: { route: BookingRoute }) => {
 
 const PayNewBooking = ({ route, attempt }: { route: BookingRoute; attempt: Attempt }) => {
   const navigate = useNavigate();
-  const flagged = hasPickupFlag(new URLSearchParams(useLocation().search));
-  const details = useBookingDraft(route).draft?.pickup?.details;
+  const flags = readDraftFlags(new URLSearchParams(useLocation().search));
+  const draft = useBookingDraft(route).draft;
+  const details = draft?.pickup?.details;
+  const listing = draft?.presale?.details;
   const pickup =
     details &&
     ({
@@ -211,15 +251,21 @@ const PayNewBooking = ({ route, attempt }: { route: BookingRoute; attempt: Attem
       load_quantity: details.load_quantity,
       load_unit: details.load_unit,
     } as const);
-  const booking = useBooking(flagged ? pickup : undefined);
+  const booking = useBooking(flags.pickup ? pickup : undefined);
   const crops = useQuery(cropsQuery);
   const { t } = useTranslation();
   const navTitle = t('booking.payment.navTitle');
   const bookFailure = causeIn(attempt.error, 'book');
-  const reviewPath = withPickupFlag(bookingStepPath('review', route.providerId, route.intent));
+  const reviewPath = withDraftFlags(
+    bookingStepPath('review', route.providerId, route.intent),
+    flags,
+  );
 
-  // A reload lost the pickup: ask for it again rather than show a total without its fee.
-  if (flagged && !details) return <Navigate to={reviewPath} replace />;
+  // A reload lost the pickup or listing: ask for them again rather than show a total without the
+  // pickup's fee, or book without the listing the farmer asked for.
+  if ((flags.pickup && !details) || (flags.presale && !listing)) {
+    return <Navigate to={reviewPath} replace />;
+  }
   if (booking.status === 'invalidLink') return <BrokenBookingLink />;
   if (booking.status === 'gone' || isApiError(bookFailure, 'not_found')) {
     return <FacilityGone navTitle={navTitle} />;
@@ -245,7 +291,10 @@ const PayNewBooking = ({ route, attempt }: { route: BookingRoute; attempt: Attem
   const { provider, quote } = booking;
   const problem = booking.problem ?? readBookingProblem(bookFailure);
   const asked = { quantity: route.intent.quantity, unit: route.intent.capacity_unit };
-  const delivery = flagged ? details : undefined;
+  const delivery = flags.pickup ? details : undefined;
+  const presale = flags.presale ? listing : undefined;
+  const pickupProblem = isReviewProblem(bookFailure, isPickupField);
+  const presaleProblem = isReviewProblem(bookFailure, isPresaleField);
 
   return (
     <PaymentScreen>
@@ -254,17 +303,24 @@ const PayNewBooking = ({ route, attempt }: { route: BookingRoute; attempt: Attem
       {quote && delivery && quote.delivery && (
         <PickupSummary details={delivery} quote={quote.delivery} />
       )}
-      {quote && !problem && isPickupProblem(bookFailure) && (
-        <>
-          <Notice tone="error" role="alert" title={t('booking.delivery.errors.checkPickup')}>
-            {t('booking.delivery.errors.checkPickupBody')}
-          </Notice>
-          <PrimaryButton onClick={() => void navigate(reviewPath)}>
-            {t('booking.delivery.errors.changePickup')}
-          </PrimaryButton>
-        </>
+      {presale && <PresaleSummary details={presale} />}
+      {quote && !problem && pickupProblem && (
+        <ReviewProblem
+          title={t('booking.delivery.errors.checkPickup')}
+          body={t('booking.delivery.errors.checkPickupBody')}
+          action={t('booking.delivery.errors.changePickup')}
+          onAction={() => void navigate(reviewPath)}
+        />
       )}
-      {quote && !problem && !isPickupProblem(bookFailure) && (
+      {quote && !problem && !pickupProblem && presaleProblem && (
+        <ReviewProblem
+          title={t('booking.presale.errors.checkListing')}
+          body={t('booking.presale.errors.checkListingBody')}
+          action={t('booking.presale.errors.changeListing')}
+          onAction={() => void navigate(reviewPath)}
+        />
+      )}
+      {quote && !problem && !pickupProblem && !presaleProblem && (
         <>
           <PayNowNotice terms={quote} facility={provider.display_name} />
           <PayButton
@@ -277,6 +333,7 @@ const PayNewBooking = ({ route, attempt }: { route: BookingRoute; attempt: Attem
                   ...route.intent,
                   provider_id: route.providerId,
                   ...(delivery && { delivery }),
+                  ...(presale && { presale }),
                 },
                 // Includes the pickup's fee, so a changed fee is a changed price too.
                 quotedTotalKobo: quote.total_charged_online_kobo,

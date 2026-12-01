@@ -1,7 +1,8 @@
 import { createContext, useContext } from 'react';
-import type { DeliveryDetailsBody } from '@coldlink/shared';
+import type { DeliveryDetailsBody, PresaleDetailsBody } from '@coldlink/shared';
 import { bookingStepPath, type BookingRoute } from './bookingIntent';
 import type { DeliveryFormValues } from './deliveryFields';
+import type { PresaleFormValues } from './presaleFields';
 
 /** A pickup asked for at review (PRD 7.4 step 2). */
 export interface PickupDraft {
@@ -9,6 +10,14 @@ export interface PickupDraft {
   values: DeliveryFormValues;
   /** Set when the farmer goes on to pay with the form complete; any change clears it. */
   details?: DeliveryDetailsBody;
+}
+
+/** A presale listing asked for at review (PRD 7.4 step 3). */
+export interface PresaleDraft {
+  wanted: boolean;
+  values: PresaleFormValues;
+  /** Set when the farmer goes on to pay with the form complete; any change clears it. */
+  details?: PresaleDetailsBody;
 }
 
 /**
@@ -20,6 +29,7 @@ export interface BookingDraft {
   /** The booking it was filled in for: its facility and terms. */
   key: string;
   pickup?: PickupDraft;
+  presale?: PresaleDraft;
 }
 
 export interface BookingDraftFlow {
@@ -47,10 +57,19 @@ export const useBookingDraft = (route: BookingRoute | undefined) => {
   return { ...flow, draft };
 };
 
-// Says only that a pickup was asked for, never its details, so payment knows to ask again when a
-// reload has lost them.
-const PICKUP_PARAM = 'pickup';
+// Say only that a pickup or a listing was asked for, never their details, so payment knows to ask
+// again when a reload has lost them. Each is its own query parameter, set to 1.
+const DRAFT_FLAGS = ['pickup', 'presale'] as const;
 
-export const withPickupFlag = (path: string) => `${path}&${PICKUP_PARAM}=1`;
+export type DraftFlags = Record<(typeof DRAFT_FLAGS)[number], boolean>;
 
-export const hasPickupFlag = (query: URLSearchParams) => query.get(PICKUP_PARAM) === '1';
+export const withDraftFlags = (path: string, flags: DraftFlags) =>
+  path +
+  DRAFT_FLAGS.filter((flag) => flags[flag])
+    .map((flag) => `&${flag}=1`)
+    .join('');
+
+export const readDraftFlags = (query: URLSearchParams): DraftFlags => ({
+  pickup: query.get('pickup') === '1',
+  presale: query.get('presale') === '1',
+});

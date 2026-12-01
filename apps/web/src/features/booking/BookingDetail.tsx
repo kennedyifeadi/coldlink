@@ -25,7 +25,7 @@ import PrimaryButton from '../../components/ui/PrimaryButton';
 import SecondaryButton from '../../components/ui/SecondaryButton';
 import SummaryRow from '../../components/ui/SummaryRow';
 import TextButton from '../../components/ui/TextButton';
-import { formatKobo, formatLagosTime } from '../../i18n/format';
+import { formatDate, formatKobo, formatLagosTime } from '../../i18n/format';
 import { useSessionStore } from '../../session/sessionContext';
 import { bookingDeliveryPath } from '../../session/routes';
 import BookAgainButton from './BookAgainButton';
@@ -35,6 +35,7 @@ import { BookingCode, BookingDetails } from './BookingFacts';
 import { BookingNotFound, BookingSkeleton, LoadFailed } from './BookingStates';
 import DeliveryCard from './DeliveryCard';
 import { deliveryPaidStateSchema } from './paymentFlow';
+import { listingAmountText, listingPriceText } from './presaleFields';
 import { RatingSummary } from './RatingStars';
 import StatusBadge from './StatusBadge';
 import StatusHistory from './StatusHistory';
@@ -284,6 +285,37 @@ const DeliverySection = ({ booking, readAt }: { booking: FarmerBooking; readAt: 
   );
 };
 
+const LISTING_HEADING_ID = 'presale-listing-title';
+
+/** The presale listing saved with the booking (PRD 7.10); it cannot be changed here yet. */
+const ListingCard = ({ booking }: { booking: FarmerBooking }) => {
+  const { t } = useTranslation();
+  const { listing } = booking;
+  if (!listing) return null;
+  const cancelled = listing.status === 'cancelled';
+
+  return (
+    <Card className="p-5 mb-4" labelledBy={LISTING_HEADING_ID}>
+      <CardTitle id={LISTING_HEADING_ID}>{t('booking.presale.summaryTitle')}</CardTitle>
+      <div className="flex flex-col gap-3">
+        <SummaryRow
+          label={t('booking.presale.status')}
+          value={t(cancelled ? 'booking.presale.cancelled' : 'booking.presale.saved')}
+        />
+        <SummaryRow label={t('booking.presale.price')} value={listingPriceText(listing, t)} />
+        <SummaryRow label={t('booking.presale.quantity')} value={listingAmountText(listing, t)} />
+        <SummaryRow
+          label={t('booking.presale.availableFrom')}
+          value={formatDate(listing.available_from)}
+        />
+      </div>
+      {!cancelled && (
+        <p className="text-copy-muted text-label mt-3">{t('booking.presale.comingSoon')}</p>
+      )}
+    </Card>
+  );
+};
+
 const RATING_HEADING_ID = 'your-rating-title';
 
 /** A completed booking's rating, or the way to give one (PRD 7.8). */
@@ -373,6 +405,7 @@ const BookingDetail = () => {
             <BookingCode code={booking.code} />
             <BookingDetails booking={booking} />
             <DeliverySection booking={booking} readAt={query.dataUpdatedAt} />
+            <ListingCard booking={booking} />
             <RatingCard booking={booking} />
             <PriceCard booking={booking} />
             <TimesCard booking={booking} />

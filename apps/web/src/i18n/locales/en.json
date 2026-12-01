@@ -631,6 +631,79 @@
       "returnNotFinishedBody": "Paystack hasn't confirmed your payment for the delivery. If money left your account, check again in a few minutes. If not, pay again.",
       "returnRefundBody": "Your {{amount}} for the delivery arrived after it could no longer go ahead, so we are refunding all of it. It can take a few days to reach you.",
       "distance": "{{vehicle}}, about {{distance}} km by road."
+    },
+    "presale": {
+      "optIn": "List this produce for presale (coming soon)",
+      "comingSoon": "Presale is coming soon. We'll save your listing and let you know when buyers can see it.",
+      "detailsLost": "Enter the listing details again. They aren't kept when the page reloads.",
+      "unitLabel": "How do you sell it?",
+      "unit": {
+        "crate": "By the crate",
+        "basket": "By the basket",
+        "bag": "By the bag",
+        "kg": "By the kg",
+        "tuber": "By the tuber",
+        "bunch": "By the bunch",
+        "piece": "By the piece"
+      },
+      "unitName": {
+        "crate": "crate",
+        "basket": "basket",
+        "bag": "bag",
+        "kg": "kg",
+        "tuber": "tuber",
+        "bunch": "bunch",
+        "piece": "piece"
+      },
+      "units": {
+        "crate": "crates",
+        "basket": "baskets",
+        "bag": "bags",
+        "kg": "kg",
+        "tuber": "tubers",
+        "bunch": "bunches",
+        "piece": "pieces"
+      },
+      "quantityLabel": "How much to sell",
+      "priceLabel": "Price per unit",
+      "priceLabelFor": "Price per {{unit}}",
+      "priceHint": "In naira: what you want for each one.",
+      "pricePlaceholder": "5000",
+      "naira": "naira",
+      "summaryTitle": "Presale listing",
+      "price": "Price",
+      "quantity": "Quantity",
+      "availableFrom": "Available from",
+      "status": "Status",
+      "saved": "Saved",
+      "cancelled": "Cancelled",
+      "pricePer": "{{price}} per {{unit}}",
+      "amount": {
+        "crate_one": "{{quantity}} crate",
+        "crate_other": "{{quantity}} crates",
+        "basket_one": "{{quantity}} basket",
+        "basket_other": "{{quantity}} baskets",
+        "bag_one": "{{quantity}} bag",
+        "bag_other": "{{quantity}} bags",
+        "kg_one": "{{quantity}} kg",
+        "kg_other": "{{quantity}} kg",
+        "tuber_one": "{{quantity}} tuber",
+        "tuber_other": "{{quantity}} tubers",
+        "bunch_one": "{{quantity}} bunch",
+        "bunch_other": "{{quantity}} bunches",
+        "piece_one": "{{quantity}} piece",
+        "piece_other": "{{quantity}} pieces"
+      },
+      "amountOther": "{{quantity}} {{unit}}",
+      "errors": {
+        "unit": "Choose how you sell it.",
+        "quantity": "Enter how much, as a number above 0.",
+        "wholeQuantity": "Enter a whole number above 0.",
+        "price": "Enter a price in naira, above 0 and up to ₦10,000,000.",
+        "checkListing": "Check the listing details",
+        "checkListingBody": "Some listing details can't be used. Change them, then pay.",
+        "changeListing": "Change listing details"
+      }
     }
   },
   "provider": {
