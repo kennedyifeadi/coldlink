@@ -9,7 +9,7 @@ import type { DB } from './schema.js';
 export type Database = Kysely<DB>;
 
 // Supabase's session pooler caps clients per project; this leaves room for migrations and psql.
-const POOL_MAX = 10;
+export const POOL_MAX = 10;
 const CONNECTION_TIMEOUT_MS = 5_000;
 const IDLE_TIMEOUT_MS = 30_000;
 

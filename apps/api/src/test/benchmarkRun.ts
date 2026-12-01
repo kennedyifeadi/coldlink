@@ -1,8 +1,10 @@
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { cpus } from 'node:os';
 import { performance } from 'node:perf_hooks';
+import { sql } from 'kysely';
 import { createApp } from '../app.js';
-import { createDatabase, type Database } from '../db/client.js';
+import { createDatabase, POOL_MAX, type Database } from '../db/client.js';
 import { apiRoutes } from '../routes/index.js';
 import {
   analyzeSeed,
@@ -132,6 +134,17 @@ export async function postJson(url: string, body: unknown, authorization?: strin
   return { status: response.status, body: (await response.json()) as unknown };
 }
 
+async function describeEnvironment(db: Database): Promise<void> {
+  const { rows } = await sql<{ version: string }>`select version()`.execute(db);
+  const [cpu] = cpus();
+  console.log(
+    [
+      `Runner: ${cpus().length} × ${cpu?.model ?? 'unknown CPU'}, Node ${process.version}`,
+      `Database: ${rows[0]?.version ?? 'unknown'}, pool of ${POOL_MAX}`,
+    ].join('\n'),
+  );
+}
+
 export interface BenchmarkContext {
   db: Database;
   seeded: Seeded;
@@ -140,9 +153,10 @@ export interface BenchmarkContext {
 }
 
 /**
- * Seeds the providers and `farmers` farmers to sign in as, serves the API on a free port with the production pool and rate limits
- * (search's raised, as one client sends every search), runs `measure`, and then deletes every row
- * the run made whether or not it passed, failing if any are left. Returns the exit code.
+ * Seeds the providers and `farmers` farmers to sign in as, serves the API on a free port with the
+ * production pool and rate limits (search's raised, as one client sends every search), runs
+ * `measure`, and then deletes every row the run made whether or not it passed, failing if any are
+ * left. Returns the exit code.
  */
 export async function runBenchmark(
   { farmers }: { farmers: number },
@@ -161,6 +175,7 @@ export async function runBenchmark(
     const random = seededRandom(23);
     seeded = await seedProviders(db, random, farmers);
     await analyzeSeed(db);
+    await describeEnvironment(db);
     const routes = apiRoutes({
       db,
       config: testConfig,
