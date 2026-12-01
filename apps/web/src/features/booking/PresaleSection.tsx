@@ -45,7 +45,7 @@ const PresaleSection = ({
           <span
             aria-hidden="true"
             className={`w-6 h-6 mt-0.5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary ${
-              wanted ? 'bg-primary border-primary text-white' : 'border-line-strong bg-surface'
+              wanted ? 'bg-primary border-primary text-ink' : 'border-line-strong bg-surface'
             }`}
           >
             {wanted && <Check size={16} strokeWidth={3} />}
