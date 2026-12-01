@@ -1,4 +1,5 @@
 import {
+  cancelledBookingSchema,
   errorResponseSchema,
   farmerBookingSchema,
   farmerBookingsResponseSchema,
@@ -295,7 +296,7 @@ describe.skipIf(noTestDatabase)('presale listings against Postgres', () => {
         .post(`/api/v1/bookings/${booking.id}/cancel`)
         .set('Authorization', await bearer(farmerId));
 
-      expect(farmerBookingSchema.parse(response.body).listing?.status).toBe('cancelled');
+      expect(cancelledBookingSchema.parse(response.body).listing?.status).toBe('cancelled');
     });
 
     it('keeps the draft through payment and acceptance', async () => {
@@ -341,7 +342,7 @@ describe.skipIf(noTestDatabase)('presale listings against Postgres', () => {
       const views = [
         accepted,
         await read(target, `/providers/${providerId}/dashboard`, ownerId),
-        await read(target, `/providers/${providerId}/bookings`, ownerId),
+        await read(target, `/providers/${providerId}/bookings?group=upcoming`, ownerId),
         await read(target, `/providers/${providerId}/bookings/${booking.id}`, ownerId),
       ];
       for (const view of views) {
