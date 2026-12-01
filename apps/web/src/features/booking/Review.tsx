@@ -27,12 +27,12 @@ import {
 } from './deliveryFields';
 import PickupSection from './PickupSection';
 import {
+  bookingDraftKey,
   hasPickupFlag,
-  pickupDraftKey,
-  usePickupDraft,
+  useBookingDraft,
   withPickupFlag,
   type PickupDraft,
-} from './pickupDraft';
+} from './bookingDraft';
 import { useBooking, useChangeAmountPath } from './useBooking';
 
 const ReviewSkeleton = () => {
@@ -67,12 +67,13 @@ const Review = () => {
   const crop = crops.data?.data.find(({ id }) => id === route?.intent.crop_id);
 
   // The pickup lives in the draft as it is typed, so it survives signing in before payment.
-  const pickup = usePickupDraft(route);
+  const draft = useBookingDraft(route);
+  const pickup = draft.draft?.pickup;
   const flagged = hasPickupFlag(query);
-  const wanted = pickup.draft?.wanted ?? flagged;
+  const wanted = pickup?.wanted ?? flagged;
   const unit = route?.intent.capacity_unit ?? 'crates';
   const values =
-    pickup.draft?.values ??
+    pickup?.values ??
     emptyDeliveryForm({ crop: crop?.name ?? '', quantity: route?.intent.quantity ?? 1 });
   const [errors, setErrors] = useState<DeliveryFormErrors>({});
 
@@ -80,8 +81,13 @@ const Review = () => {
   const changeAmountPath = useChangeAmountPath();
   const navTitle = t('booking.review.navTitle');
 
-  const saveDraft = (changes: Partial<Omit<PickupDraft, 'key'>>) => {
-    if (route) pickup.save({ key: pickupDraftKey(route), wanted, values, ...changes });
+  const savePickup = (changes: Partial<PickupDraft>) => {
+    if (!route) return;
+    draft.save({
+      ...draft.draft,
+      key: bookingDraftKey(route),
+      pickup: { wanted, values, ...changes },
+    });
   };
 
   if (booking.status === 'invalidLink') return <BrokenBookingLink />;
@@ -114,7 +120,7 @@ const Review = () => {
     if (booking.status !== 'ready' || !route) return;
     const paymentPath = bookingStepPath('payment', route.providerId, route.intent);
     if (!wanted) {
-      pickup.clear();
+      draft.clear();
       void navigate(paymentPath);
       return;
     }
@@ -124,7 +130,7 @@ const Review = () => {
       return;
     }
     if (pricePending) return;
-    saveDraft({ details: result.details });
+    savePickup({ details: result.details });
     void navigate(withPickupFlag(paymentPath));
   };
 
@@ -158,17 +164,17 @@ const Review = () => {
                   unit={unit}
                   wanted={wanted}
                   onChoose={(choice) => {
-                    saveDraft({ wanted: choice });
+                    savePickup({ wanted: choice });
                     setErrors({});
                   }}
                   values={values}
                   onChange={(changes) => {
-                    saveDraft({ values: { ...values, ...changes } });
+                    savePickup({ values: { ...values, ...changes } });
                     setErrors((current) => withoutFields(current, changes));
                   }}
                   errors={errors}
                   quote={refreshing ? undefined : booking.quote.delivery}
-                  detailsLost={flagged && pickup.draft === undefined}
+                  detailsLost={flagged && pickup === undefined}
                 />
                 <PriceBreakdown
                   terms={booking.quote}

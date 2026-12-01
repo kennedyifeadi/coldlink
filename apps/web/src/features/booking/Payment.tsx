@@ -37,7 +37,12 @@ import { bookingStepPath, readBookingRoute, type BookingRoute } from './bookingI
 import { BookingSummary, PayNowNotice, type BookingTerms } from './BookingSummary';
 import { deliveryFieldOf } from './deliveryFields';
 import { confirmationPath, heldBookingPath, holdIsRunning, readHeldBookingId } from './paymentFlow';
-import { hasPickupFlag, usePickupDraft, usePickupDraftFlow, withPickupFlag } from './pickupDraft';
+import {
+  hasPickupFlag,
+  useBookingDraft,
+  useBookingDraftFlow,
+  withPickupFlag,
+} from './bookingDraft';
 import { readBookingProblem, useBooking } from './useBooking';
 import {
   isStepError,
@@ -198,7 +203,7 @@ const HoldExpired = ({ route }: { route: BookingRoute }) => {
 const PayNewBooking = ({ route, attempt }: { route: BookingRoute; attempt: Attempt }) => {
   const navigate = useNavigate();
   const flagged = hasPickupFlag(new URLSearchParams(useLocation().search));
-  const details = usePickupDraft(route).draft?.details;
+  const details = useBookingDraft(route).draft?.pickup?.details;
   const pickup =
     details &&
     ({
@@ -296,12 +301,12 @@ const PayHeldBooking = ({ route, bookingId, attempt }: PayHeldBookingProps) => {
   const state = useLocation().state as HeldBookingState | null;
   const held = useQuery(bookingQuery(store.authorizedRequest, bookingId));
   const navTitle = t('booking.payment.navTitle');
-  const { clear: clearPickup } = usePickupDraftFlow();
+  const { clear: clearDraft } = useBookingDraftFlow();
 
   // The booking holds its pickup now, so the details typed at review leave memory. Not when the
   // booking is made: the URL names it only after that render, and until then a missing draft
   // reads as one a reload lost.
-  useEffect(() => clearPickup(), [clearPickup]);
+  useEffect(() => clearDraft(), [clearDraft]);
 
   if (isApiError(held.error, 'not_found')) return <BrokenBookingLink />;
   if (held.isError) {
