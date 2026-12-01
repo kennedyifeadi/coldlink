@@ -4,7 +4,7 @@ import { koboSchema } from './money.js';
 import { pricingInputSchema } from './pricing.js';
 
 // The presale opt-in at booking (PRD 5.11, 7.10). `produce_listings.unit` is free text (decision
-// 34), but the booking form offers only these (decision 160), so a listing read back may in
+// 34), but the booking form offers only these (decision 161), so a listing read back may in
 // principle carry another unit.
 
 export const presaleUnits = ['crate', 'basket', 'bag', 'kg', 'tuber', 'bunch', 'piece'] as const;
@@ -34,7 +34,7 @@ export const presaleDetailsSchema = z
 export type PresaleDetailsBody = z.input<typeof presaleDetailsSchema>;
 export type PresaleDetails = z.output<typeof presaleDetailsSchema>;
 
-/** The farmer's own listing on their full booking, and nowhere else (decision 161). */
+/** The farmer's own listing on their full booking, and nowhere else (decision 162). */
 export const bookingListingSchema = z.strictObject({
   unit_price_kobo: koboSchema.positive(),
   quantity: z.number().positive(),

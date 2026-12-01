@@ -132,7 +132,7 @@ export function bookingRoutes(deps: BookingRouteDependencies): Router {
   // checked, so two farmers racing for the last space are served one after the other. An inbound
   // delivery asked for with the booking is priced on the server, added to the online total and
   // inserted in the same transaction, unpaid until the booking is (decision 142). A presale listing
-  // changes no price and is inserted with it as a draft (decision 161).
+  // changes no price and is inserted with it as a draft (decision 162).
   router.post(
     '/bookings',
     ...farmerOnly,

@@ -43,7 +43,7 @@ export async function insertBookingListing(
     .execute();
 }
 
-/** Cancels the booking's listing while it is still a draft, as its booking ends (decision 161). */
+/** Cancels the booking's listing while it is still a draft, as its booking ends (decision 162). */
 export async function cancelBookingListing(trx: Transaction<DB>, bookingId: string): Promise<void> {
   await trx
     .updateTable('produce_listings')
@@ -53,7 +53,7 @@ export async function cancelBookingListing(trx: Transaction<DB>, bookingId: stri
     .execute();
 }
 
-/** The listing for the farmer's own full booking; nothing else reads a listing (decision 161). */
+/** The listing for the farmer's own full booking; nothing else reads a listing (decision 162). */
 export function findBookingListing(db: Database, bookingId: string) {
   return db
     .selectFrom('produce_listings')

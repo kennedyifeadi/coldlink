@@ -16,7 +16,7 @@ export const bookingCodeSchema = z.string().regex(/^CL-[A-HJ-NP-Z2-9]{5}$/);
 
 /**
  * The quote's terms, the crop being stored, an optional inbound delivery (decision 146) and an
- * optional presale listing (decision 161).
+ * optional presale listing (decision 162).
  */
 export const createBookingBodySchema = bookingQuoteBodySchema.safeExtend({
   crop_id: z.uuid(),
