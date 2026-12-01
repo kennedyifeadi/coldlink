@@ -107,7 +107,14 @@ describe('toFarmerBooking', () => {
   it('gives each status change as a status and a time only', () => {
     const booking = farmerBookingSchema.parse(
       toFarmerBooking(
-        { booking: row, history, rating: undefined, deliveries: [], deliveryRefundKobo: 0 },
+        {
+          booking: row,
+          history,
+          rating: undefined,
+          deliveries: [],
+          deliveryRefundKobo: 0,
+          listing: undefined,
+        },
         terms,
       ),
     );
@@ -120,7 +127,14 @@ describe('toFarmerBooking', () => {
 
   it('passes on the facility phone the query read, or null', () => {
     const shown = toFarmerBooking(
-      { booking: row, history, rating: undefined, deliveries: [], deliveryRefundKobo: 0 },
+      {
+        booking: row,
+        history,
+        rating: undefined,
+        deliveries: [],
+        deliveryRefundKobo: 0,
+        listing: undefined,
+      },
       terms,
     );
     const hidden = toFarmerBooking(
@@ -130,6 +144,7 @@ describe('toFarmerBooking', () => {
         rating: undefined,
         deliveries: [],
         deliveryRefundKobo: 0,
+        listing: undefined,
       },
       terms,
     );
@@ -139,7 +154,14 @@ describe('toFarmerBooking', () => {
 
   it('has a null rating until the farmer rates it', () => {
     const booking = toFarmerBooking(
-      { booking: row, history, rating: undefined, deliveries: [], deliveryRefundKobo: 0 },
+      {
+        booking: row,
+        history,
+        rating: undefined,
+        deliveries: [],
+        deliveryRefundKobo: 0,
+        listing: undefined,
+      },
       terms,
     );
     expect(booking.rating).toBeNull();
@@ -155,6 +177,7 @@ describe('toFarmerBooking', () => {
           rating,
           deliveries: [],
           deliveryRefundKobo: 0,
+          listing: undefined,
         },
         terms,
       ),
@@ -188,7 +211,14 @@ describe('toFarmerBooking', () => {
     ];
     const booking = farmerBookingSchema.parse(
       toFarmerBooking(
-        { booking: row, history, rating: undefined, deliveries, deliveryRefundKobo: 0 },
+        {
+          booking: row,
+          history,
+          rating: undefined,
+          deliveries,
+          deliveryRefundKobo: 0,
+          listing: undefined,
+        },
         terms,
       ),
     );
@@ -210,6 +240,24 @@ describe('toFarmerBooking', () => {
         fee_kobo: 223_000,
       },
     ]);
+  });
+
+  it('gives the listing as stored, and null without one', () => {
+    const detail = { booking: row, history, rating: undefined, deliveries: [] };
+    const listing = {
+      unit_price_kobo: 500_000,
+      quantity: 12.5,
+      unit: 'kg',
+      status: 'draft',
+      available_from: '2026-11-22',
+    };
+    const withListing = toFarmerBooking({ ...detail, deliveryRefundKobo: 0, listing }, terms);
+    expect(farmerBookingSchema.parse(withListing).listing).toEqual(listing);
+    const without = toFarmerBooking(
+      { ...detail, deliveryRefundKobo: 0, listing: undefined },
+      terms,
+    );
+    expect(without.listing).toBeNull();
   });
 });
 

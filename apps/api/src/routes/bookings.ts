@@ -41,6 +41,7 @@ import { generateHandoverCode } from '../deliveries/handoverCode.js';
 import { checkScheduledFor, openWindow, toDeliveryQuote } from '../deliveries/pricing.js';
 import { insertDelivery, unfinishedPaidDeliveryFees } from '../deliveries/store.js';
 import { invalidBody } from '../errors.js';
+import { insertBookingListing } from '../listings/store.js';
 import {
   optionalAuth,
   requireAuth,
@@ -130,7 +131,8 @@ export function bookingRoutes(deps: BookingRouteDependencies): Router {
   // PRD 6.3: the provider's row is locked before its visibility, terms and free capacity are
   // checked, so two farmers racing for the last space are served one after the other. An inbound
   // delivery asked for with the booking is priced on the server, added to the online total and
-  // inserted in the same transaction, unpaid until the booking is (decision 142).
+  // inserted in the same transaction, unpaid until the booking is (decision 142). A presale listing
+  // changes no price and is inserted with it as a draft (decision 161).
   router.post(
     '/bookings',
     ...farmerOnly,
@@ -184,6 +186,7 @@ export function bookingRoutes(deps: BookingRouteDependencies): Router {
             handoverCode: generateHandoverCode(),
           });
         }
+        if (input.presale !== undefined) await insertBookingListing(trx, id, input.presale);
         return requireFarmerBookingDetail(trx, farmerId, id);
       });
       const terms = { now: now(), freeCancelHours: config.farmer_free_cancel_hours };

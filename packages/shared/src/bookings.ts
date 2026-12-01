@@ -4,6 +4,7 @@ import { bookingDeliverySchema, deliveryDetailsSchema } from './deliveries.js';
 import { bookingStatusSchema, cancelledBySchema, capacityUnitSchema } from './enums.js';
 import { koboSchema } from './money.js';
 import { e164PhoneSchema } from './phone.js';
+import { bookingListingSchema, presaleDetailsSchema } from './presale.js';
 import { bookingRatingSchema } from './ratings.js';
 
 // Request and response bodies of the farmer's booking endpoints (PRD 5.5, 8).
@@ -13,10 +14,14 @@ export const BOOKING_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const BOOKING_CODE_LENGTH = 5;
 export const bookingCodeSchema = z.string().regex(/^CL-[A-HJ-NP-Z2-9]{5}$/);
 
-/** The quote's terms, the crop being stored, and an optional inbound delivery (decision 146). */
+/**
+ * The quote's terms, the crop being stored, an optional inbound delivery (decision 146) and an
+ * optional presale listing (decision 161).
+ */
 export const createBookingBodySchema = bookingQuoteBodySchema.safeExtend({
   crop_id: z.uuid(),
   delivery: deliveryDetailsSchema.optional(),
+  presale: presaleDetailsSchema.optional(),
 });
 export type CreateBookingBody = z.input<typeof createBookingBodySchema>;
 export type CreateBookingInput = z.output<typeof createBookingBodySchema>;
@@ -107,6 +112,8 @@ export const farmerBookingSchema = z.strictObject({
   rating: bookingRatingSchema.nullable(),
   /** Its deliveries, newest first, without unpaid requests that were cancelled or replaced. */
   deliveries: z.array(bookingDeliverySchema),
+  /** The presale listing the farmer opted in to at booking, or null. */
+  listing: bookingListingSchema.nullable(),
 });
 export type FarmerBooking = z.infer<typeof farmerBookingSchema>;
 

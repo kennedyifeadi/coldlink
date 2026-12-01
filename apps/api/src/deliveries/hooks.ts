@@ -1,5 +1,4 @@
-import type { BookingStatus } from '@coldlink/shared';
-import type { TransitionHooks } from '../bookings/hooks.js';
+import { bookingEndStatuses, type TransitionHooks } from '../bookings/hooks.js';
 import { refundBooking, type RefundDependencies } from '../payments/refunds.js';
 import type { SmsTemplateRegistry } from '../notifications/registry.js';
 import { alertDeliveryCancelled, type DeliveryAlert } from './alerts.js';
@@ -9,9 +8,6 @@ import {
   listUnrefundedCancelledDeliveries,
   markBookingDeliveriesPaid,
 } from './store.js';
-
-/** The booking statuses that end it before storage, taking its deliveries with them. */
-const bookingEndStatuses: BookingStatus[] = ['rejected', 'expired', 'cancelled', 'no_show'];
 
 /**
  * Refunds the fee of each paid delivery of the booking that was cancelled and has no refund yet,

@@ -4,6 +4,7 @@ import type { Config } from './config.js';
 import type { Database } from './db/client.js';
 import { registerDeliveryHooks } from './deliveries/hooks.js';
 import { createDeliveryLinks, type DeliveryLinks } from './deliveries/partnerLinks.js';
+import { registerListingHooks } from './listings/hooks.js';
 import {
   createProviderActionLinks,
   registerBookingSmsHooks,
@@ -20,7 +21,7 @@ import type { SmsProvider } from './sms/provider.js';
 
 /** The booking side effects the routes and the scheduled jobs share. */
 export interface BookingServices {
-  /** Transition hooks with the payout, refund, delivery and SMS hooks registered. */
+  /** Transition hooks with the payout, refund, delivery, listing and SMS hooks registered. */
   hooks: TransitionHooks;
   notifications: NotificationDeps<SmsTemplateRegistry>;
   gateway: PaymentGateway;
@@ -62,6 +63,7 @@ export function createBookingServices({
   registerPayoutHooks(hooks);
   registerRefundHooks(hooks, { db, gateway, logger });
   registerDeliveryHooks(hooks, { db, gateway, logger, templates: notifications.templates });
+  registerListingHooks(hooks);
   registerBookingSmsHooks(hooks, { db, notifications, links, webAppUrl: config.webAppUrl });
   return { hooks, notifications, gateway, deliveryLinks };
 }

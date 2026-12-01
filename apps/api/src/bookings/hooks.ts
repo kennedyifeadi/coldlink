@@ -3,6 +3,14 @@ import type { Transaction } from 'kysely';
 import type { DB } from '../db/schema.js';
 import type { BookingTransition } from './transition.js';
 
+/** The statuses that end a booking before storage, taking its deliveries and listing with it. */
+export const bookingEndStatuses: readonly BookingStatus[] = [
+  'rejected',
+  'expired',
+  'cancelled',
+  'no_show',
+];
+
 /** Which transitions a hook runs on. A missing side matches any status. */
 export interface TransitionMatch {
   from?: BookingStatus;

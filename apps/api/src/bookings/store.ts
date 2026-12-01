@@ -7,6 +7,7 @@ import {
   unfinishedPaidDeliveryFees,
   type BookingDeliveryRow,
 } from '../deliveries/store.js';
+import { findBookingListing, type BookingListingRow } from '../listings/store.js';
 import type { StoragePeriod } from '../storagePeriod.js';
 import { generateBookingCode } from './code.js';
 import { findBookingRating, type BookingRatingRow } from './ratings.js';
@@ -184,11 +185,12 @@ export interface FarmerBookingDetail {
   deliveries: BookingDeliveryRow[];
   /** The fees of the paid deliveries cancelling the booking would cancel and refund. */
   deliveryRefundKobo: number;
+  listing: BookingListingRow | undefined;
 }
 
 /**
- * The farmer's booking with its history, rating and deliveries, or undefined as findFarmerBooking
- * is.
+ * The farmer's booking with its history, rating, deliveries and presale listing, or undefined as
+ * findFarmerBooking is.
  */
 export async function findFarmerBookingDetail(
   db: Database,
@@ -203,6 +205,7 @@ export async function findFarmerBookingDetail(
     rating: await findBookingRating(db, bookingId),
     deliveries: await listBookingDeliveries(db, bookingId),
     deliveryRefundKobo: await unfinishedPaidDeliveryFees(db, bookingId),
+    listing: await findBookingListing(db, bookingId),
   };
 }
 
